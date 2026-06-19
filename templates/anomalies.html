@@ -1,0 +1,517 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Anomaly Detection</title>
+    <style>
+        :root {
+            --primary-bg: #0f172a;
+            --secondary-bg: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-cyan: #06b6d4;
+            --danger-red: #ef4444;
+            --success-green: #22c55e;
+            --warning-orange: #f97316;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #475569;
+        }
+
+        .page-header {
+            margin-bottom: 35px;
+            padding-bottom: 25px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a855f7, var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .status-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(20, 30, 48, 0.95) 100%);
+            border: 3px solid rgba(56, 189, 248, 0.2);
+            border-radius: 16px;
+            padding: 35px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #a855f7, var(--accent-blue), var(--accent-cyan));
+        }
+
+        .status-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            display: block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .status-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .status-value {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--accent-blue);
+        }
+
+        .status-value.safe {
+            color: var(--success-green);
+        }
+
+        .status-value.caution {
+            color: var(--warning-orange);
+        }
+
+        .status-value.danger {
+            color: var(--danger-red);
+        }
+
+        .status-description {
+            color: var(--text-secondary);
+            font-size: 15px;
+            line-height: 1.6;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .status-description strong {
+            color: var(--text-primary);
+        }
+
+        .alert-banner {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.15) 100%);
+            border: 2px solid rgba(239, 68, 68, 0.4);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 35px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            animation: pulse-alert 2s infinite;
+        }
+
+        @keyframes pulse-alert {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.1); }
+        }
+
+        .alert-icon {
+            font-size: 40px;
+            flex-shrink: 0;
+        }
+
+        .alert-content h3 {
+            color: var(--danger-red);
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .alert-content p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(20, 30, 48, 0.9) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.15);
+            padding: 25px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-blue);
+            box-shadow: 0 20px 40px rgba(56, 189, 248, 0.15);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 10px;
+        }
+
+        .metric-change {
+            font-size: 12px;
+            color: var(--success-green);
+        }
+
+        .metric-change.negative {
+            color: var(--danger-red);
+        }
+
+        .details-section {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(20, 30, 48, 0.9) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.15);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .detail-item {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        .detail-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .anomaly-list {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .anomaly-item {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .anomaly-item:hover {
+            background: rgba(56, 189, 248, 0.08);
+        }
+
+        .anomaly-item:last-child {
+            border-bottom: none;
+        }
+
+        .anomaly-info {
+            flex: 1;
+        }
+
+        .anomaly-type {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .anomaly-details {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .anomaly-score {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        .model-info {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(56, 189, 248, 0.1));
+            border: 2px solid rgba(168, 85, 247, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .model-stat {
+            text-align: center;
+        }
+
+        .model-stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .model-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #a855f7;
+        }
+
+        @media (max-width: 768px) {
+            .page-header h1 {
+                font-size: 22px;
+            }
+
+            .status-card {
+                padding: 25px;
+            }
+
+            .status-icon {
+                font-size: 48px;
+            }
+
+            .status-value {
+                font-size: 36px;
+            }
+
+            .alert-banner {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <h1>🤖 AI Anomaly Detection</h1>
+        <p class="header-subtitle">Machine learning-powered threat detection and behavioral analysis</p>
+    </div>
+
+    <div class="status-card">
+
+    <span class="status-icon">🚨</span>
+
+    <div class="status-label">
+        Total Anomalies
+    </div>
+
+    <div class="status-value danger">
+        {{ anomalies|length }}
+    </div>
+
+    <div class="status-description">
+        AI detected anomaly events stored in database
+    </div>
+
+</div>
+
+    {% if status == "ANOMALY" %}
+    <div class="alert-banner">
+        <span class="alert-icon">⚠️</span>
+        <div class="alert-content">
+            <h3>Anomaly Alert</h3>
+            <p>An unusual pattern has been detected in system behavior. Review the details below and take appropriate action if necessary.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-label">Detection Confidence</div>
+            <div class="metric-value">94.7%</div>
+            <div class="metric-change">↑ 2.3% from last check</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">Anomaly Score</div>
+            <div class="metric-value">{% if status == "ANOMALY" %}8.6{% else %}1.2{% endif %}</div>
+            <div class="metric-change {% if status == "ANOMALY" %}negative{% endif %}">
+                {% if status == "ANOMALY" %}↑ Critical level{% else %}↓ Normal range{% endif %}
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">Model Accuracy</div>
+            <div class="metric-value">98.5%</div>
+            <div class="metric-change">Training: Recent</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">False Positive Rate</div>
+            <div class="metric-value">0.3%</div>
+            <div class="metric-change">↓ Optimized</div>
+        </div>
+    </div>
+
+    <div class="details-section">
+        <div class="section-title">📊 Anomaly Detection Details</div>
+        <div class="details-grid">
+            <div class="details-section">
+
+    <div class="section-title">
+        🔍 Recent Anomaly Events
+    </div>
+
+    <div class="anomaly-list">
+
+        {% for anomaly in anomalies %}
+
+        <div class="anomaly-item">
+
+            <div class="anomaly-info">
+
+                <div class="anomaly-type">
+                    {{ anomaly[1] }}
+                </div>
+
+                <div class="anomaly-details">
+                    AI Detected Event
+                </div>
+
+            </div>
+
+            <div class="anomaly-score">
+                #{{ anomaly[0] }}
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+        </div>
+    </div>
+
+    <div class="details-section">
+        <div class="section-title">🔍 Recent Anomaly Events</div>
+        <div class="anomaly-list">
+            {% if status == "ANOMALY" %}
+            <div class="anomaly-item">
+                <div class="anomaly-info">
+                    <div class="anomaly-type">Unusual Network Traffic</div>
+                    <div class="anomaly-details">Detected spike in outbound traffic to unknown destination</div>
+                </div>
+                <div class="anomaly-score">8.6</div>
+            </div>
+            <div class="anomaly-item">
+                <div class="anomaly-info">
+                    <div class="anomaly-type">Behavioral Change</div>
+                    <div class="anomaly-details">System accessing resources outside normal schedule</div>
+                </div>
+                <div class="anomaly-score">7.2</div>
+            </div>
+            <div class="anomaly-item">
+                <div class="anomaly-info">
+                    <div class="anomaly-type">Authentication Pattern</div>
+                    <div class="anomaly-details">Multiple failed login attempts from unusual location</div>
+                </div>
+                <div class="anomaly-score">6.4</div>
+            </div>
+            {% else %}
+            <div class="anomaly-item">
+                <div class="anomaly-info">
+                    <div class="anomaly-type">✅ No Recent Anomalies</div>
+                    <div class="anomaly-details">All system behaviors are within normal parameters</div>
+                </div>
+                <div class="anomaly-score" style="color: var(--success-green);">0.2</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="details-section">
+        <div class="section-title">🧠 Machine Learning Model Status</div>
+        <div class="model-info">
+            <div class="model-stat">
+                <div class="model-stat-label">Model Version</div>
+                <div class="model-stat-value">v3.2.1</div>
+            </div>
+            <div class="model-stat">
+                <div class="model-stat-label">Last Training</div>
+                <div class="model-stat-value">7 days</div>
+            </div>
+            <div class="model-stat">
+                <div class="model-stat-label">Precision</div>
+                <div class="model-stat-value">96.8%</div>
+            </div>
+            <div class="model-stat">
+                <div class="model-stat-label">Recall</div>
+                <div class="model-stat-value">94.2%</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
+{% endblock %}

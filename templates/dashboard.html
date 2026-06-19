@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial 5.0 SOC Dashboard</title>
+    <style>
+        :root {
+            --primary-bg: #0f172a;
+            --secondary-bg: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-cyan: #06b6d4;
+            --danger-red: #ef4444;
+            --success-green: #22c55e;
+            --warning-orange: #f97316;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #475569;
+        }
+
+        .dashboard-header {
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-top h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .welcome-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .status-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .status-badge {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 12px 16px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .status-badge strong {
+            display: block;
+            font-size: 16px;
+            margin-top: 5px;
+            color: var(--text-primary);
+        }
+
+        .risk-score {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(249, 115, 22, 0.2));
+            border: 2px solid rgba(239, 68, 68, 0.5);
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .risk-score.low {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.2));
+            border-color: rgba(34, 197, 94, 0.5);
+        }
+
+        .risk-score.medium {
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(249, 115, 22, 0.2));
+            border-color: rgba(249, 115, 22, 0.5);
+        }
+
+        .risk-score.high {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.2));
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin: 40px 0 25px 0;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(20, 30, 48, 0.8) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.15);
+            padding: 25px;
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-blue);
+            box-shadow: 0 20px 40px rgba(56, 189, 248, 0.15);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .card h3 {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .card h2 {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            color: var(--accent-blue);
+        }
+
+        .card-status {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .status-online { color: var(--success-green); font-weight: 600; }
+        .status-offline { color: var(--danger-red); font-weight: 600; }
+
+        .alert-section {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(249, 115, 22, 0.1) 100%);
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .alert-section h2 {
+            font-size: 18px;
+            color: var(--danger-red);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-content {
+            color: var(--text-primary);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .header-top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .dashboard-header h1 {
+                font-size: 24px;
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .status-overview {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <div class="header-top">
+            <div>
+                <h1>🛡 Security Dashboard</h1>
+                <p class="welcome-text">Welcome, <strong>{{ session['user'] }}</strong> ({{ session['role'] }})</p>
+            </div>
+        </div>
+
+        <div class="status-overview">
+            <div class="status-badge">
+                ESP32 Status
+                {% if esp32_status == "ONLINE" %}
+                    <strong style="color: var(--success-green);">🟢 ONLINE</strong>
+                {% else %}
+                    <strong style="color: var(--danger-red);">🔴 OFFLINE</strong>
+                {% endif %}
+            </div>
+            <div class="status-badge">
+                Total Users
+                <strong style="color: var(--accent-blue);">{{ total_users }}</strong>
+            </div>
+            <div class="status-badge">
+                Active Alerts
+                <strong style="color: var(--warning-orange);">{{ total_alerts }}</strong>
+            </div>
+            <div class="status-badge">
+                Anomalies
+                <strong style="color: var(--danger-red);">{{ total_anomalies }}</strong>
+            </div>
+            <div class="risk-score {% if risk_score < 30 %}low{% elif risk_score < 70 %}medium{% else %}high{% endif %}">
+                Risk Score
+                <strong>
+                    {% if risk_score < 30 %}🟢{% elif risk_score < 70 %}🟡{% else %}🔴{% endif %}
+                    {{ risk_score }}%
+                </strong>
+            </div>
+        </div>
+    </div>
+
+    {% if total_alerts > 0 or total_anomalies > 0 %}
+    <div class="alert-section">
+        <h2>🚨 Latest Threat Alert</h2>
+        <div class="alert-content">
+            {{ latest_alert }}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="section-title">📡 Live Sensor Monitoring</div>
+    <div class="cards-grid">
+        <div class="card">
+            <div class="card-icon">🌡</div>
+            <h3>Temperature</h3>
+            <h2 class="card-value">{{ sensor[0] }}<span style="font-size: 20px;">°C</span></h2>
+            <div class="card-status">Real-time reading from DHT22</div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">💧</div>
+            <h3>Humidity</h3>
+            <h2 class="card-value">{{ sensor[1] }}<span style="font-size: 20px;">%</span></h2>
+            <div class="card-status">Relative humidity level</div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">🛢</div>
+            <h3>Gas Level</h3>
+            <h2 class="card-value">{{ sensor[2] }}</h2>
+            <div class="card-status">MQ-2 Gas sensor</div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">🔥</div>
+            <h3>Flame Detection</h3>
+            <h2 class="card-value">{{ sensor[3] }}</h2>
+            <div class="card-status">IR flame sensor</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🤖</div>
+            <h3>AI Status</h3>
+            <h2 class="card-value">
+                {{ sensor[4] }}
+            </h2>
+            <div class="card-status">
+                AI Prediction Result
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">🎯</div>
+            <h3>Confidence</h3>
+            <h2 class="card-value">
+                {{ sensor[5] }}%
+            </h2>
+            <div class="card-status">
+                AI Confidence Score
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">🏭</div>
+            <h3>Factory Status</h3>
+            <h2 class="card-value">
+                {{ sensor[7] }}
+            </h2>
+            <div class="card-status">
+                Factory Condition
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">🌫</div>
+            <h3>Dust Level</h3>
+            <h2 class="card-value">
+                {{ sensor[6] }}
+            </h2>
+            <div class="card-status">
+                Air Quality Sensor
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">📋</div>
+            <h3>AI Reason</h3>
+            <h2 class="card-value" style="font-size:20px;">
+                {{ sensor[8] }}
+            </h2>
+            <div class="card-status">
+                Detection Explanation
+            </div>
+</div>
+    </div>
+
+    <div class="section-title">📊 System Status Summary</div>
+    <div class="cards-grid">
+        <div class="card">
+            <div class="card-icon">🎯</div>
+            <h3>Overall Security Status</h3>
+            {% if risk_score < 30 %}
+                <h2 style="color: var(--success-green);">🟢 SAFE</h2>
+                <div class="card-status">All systems nominal</div>
+            {% elif risk_score < 70 %}
+                <h2 style="color: var(--warning-orange);">🟡 WARNING</h2>
+                <div class="card-status">Monitor closely</div>
+            {% else %}
+                <h2 style="color: var(--danger-red);">🔴 DANGER</h2>
+                <div class="card-status">Immediate action required</div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-icon">✅</div>
+            <h3>Last Update</h3>
+            <h2 class="card-value" style="font-size: 16px;">Just now</h2>
+            <div class="card-status">Auto-refreshing every 5 seconds</div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">🔐</div>
+            <h3>Encryption Status</h3>
+            <h2 class="card-value" style="color: var(--success-green); font-size: 20px;">AES-256</h2>
+            <div class="card-status">All communications encrypted</div>
+        </div>
+    </div>
+
+</body>
+</html>
+{% endblock %}

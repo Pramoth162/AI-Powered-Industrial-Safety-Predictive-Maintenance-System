@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attack Simulation Center</title>
+    <style>
+        :root {
+            --primary-bg: #0f172a;
+            --secondary-bg: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-cyan: #06b6d4;
+            --danger-red: #ef4444;
+            --warning-orange: #f97316;
+            --success-green: #22c55e;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #475569;
+        }
+
+        .page-header {
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .page-header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--danger-red), var(--warning-orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+        }
+
+        .header-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+            max-width: 600px;
+        }
+
+        .warning-banner {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.15) 100%);
+            border: 2px solid rgba(239, 68, 68, 0.4);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 35px;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .warning-icon {
+            font-size: 28px;
+            flex-shrink: 0;
+            line-height: 1;
+        }
+
+        .warning-content {
+            flex: 1;
+        }
+
+        .warning-content h3 {
+            color: var(--danger-red);
+            font-size: 15px;
+            margin-bottom: 5px;
+        }
+
+        .warning-content p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .simulation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .simulation-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(20, 30, 48, 0.95) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.15);
+            border-radius: 15px;
+            padding: 30px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .simulation-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--danger-red), var(--warning-orange));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .simulation-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--danger-red);
+            box-shadow: 0 25px 50px rgba(239, 68, 68, 0.2);
+        }
+
+        .simulation-card:hover::before {
+            opacity: 1;
+        }
+
+        .simulation-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .simulation-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .simulation-description {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .simulation-details {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: grid;
+            gap: 10px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .detail-label {
+            color: var(--text-secondary);
+        }
+
+        .detail-value {
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        .simulate-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .simulate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.3s ease;
+            z-index: 0;
+        }
+
+        .simulate-btn:hover::before {
+            left: 100%;
+        }
+
+        .simulate-btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-brute-force {
+            background: linear-gradient(135deg, var(--danger-red), #dc2626);
+            color: white;
+        }
+
+        .btn-brute-force:hover {
+            box-shadow: 0 15px 40px rgba(239, 68, 68, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-gas-leak {
+            background: linear-gradient(135deg, var(--warning-orange), #ea580c);
+            color: white;
+        }
+
+        .btn-gas-leak:hover {
+            box-shadow: 0 15px 40px rgba(249, 115, 22, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-anomaly {
+            background: linear-gradient(135deg, #a855f7, #9333ea);
+            color: white;
+        }
+
+        .btn-anomaly:hover {
+            box-shadow: 0 15px 40px rgba(168, 85, 247, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .info-section {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(6, 182, 212, 0.1));
+            border: 2px solid rgba(56, 189, 248, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .info-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 20px;
+        }
+
+        .info-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+        }
+
+        .info-box {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+        }
+
+        .info-box h4 {
+            color: var(--accent-blue);
+            font-size: 14px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .info-box ul {
+            list-style: none;
+            padding: 0;
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .info-box li:before {
+            content: '✓ ';
+            color: var(--success-green);
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .danger-notice {
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.15), rgba(239, 68, 68, 0.15));
+            border: 2px solid rgba(220, 38, 38, 0.4);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .danger-notice strong {
+            color: var(--danger-red);
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .page-header h1 {
+                font-size: 24px;
+            }
+
+            .simulation-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .info-content {
+                grid-template-columns: 1fr;
+            }
+
+            .simulation-card {
+                padding: 20px;
+            }
+
+            .warning-banner {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .simulate-btn {
+                padding: 12px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <h1>⚔️ Attack Simulation Center</h1>
+        <p class="header-subtitle">
+            Test your security infrastructure by simulating various attack scenarios. These controlled tests help identify vulnerabilities and improve your defensive capabilities.
+        </p>
+    </div>
+
+    <div class="warning-banner">
+        <span class="warning-icon">⚠️</span>
+        <div class="warning-content">
+            <h3>Controlled Test Environment</h3>
+            <p>These simulations are designed for authorized testing only. All activities are logged and monitored. Ensure proper authorization before initiating any tests.</p>
+        </div>
+    </div>
+
+    <div class="simulation-grid">
+        <div class="simulation-card">
+            <span class="simulation-icon">🔐</span>
+            <h3 class="simulation-title">Brute Force Attack</h3>
+            <p class="simulation-description">
+                Simulate a credential-based attack where attackers attempt multiple password combinations to gain unauthorized access.
+            </p>
+            <div class="simulation-details">
+                <div class="detail-row">
+                    <span class="detail-label">Difficulty:</span>
+                    <span class="detail-value">Medium</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Duration:</span>
+                    <span class="detail-value">2-5 minutes</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Impact:</span>
+                    <span class="detail-value">High</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Recovery:</span>
+                    <span class="detail-value">Automatic</span>
+                </div>
+            </div>
+            <form action="/simulate_attack" method="POST">
+                <button type="submit" class="simulate-btn btn-brute-force">
+                    <span>🚨 Start Brute Force Simulation</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="simulation-card">
+            <span class="simulation-icon">🔥</span>
+            <h3 class="simulation-title">Gas Leak Scenario</h3>
+            <p class="simulation-description">
+                Test your environmental monitoring systems by simulating a gas leak event in your industrial facility.
+            </p>
+            <div class="simulation-details">
+                <div class="detail-row">
+                    <span class="detail-label">Difficulty:</span>
+                    <span class="detail-value">Easy</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Duration:</span>
+                    <span class="detail-value">1-3 minutes</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Impact:</span>
+                    <span class="detail-value">Medium</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Recovery:</span>
+                    <span class="detail-value">Manual Reset</span>
+                </div>
+            </div>
+            <form action="/simulate_gas" method="POST">
+                <button type="submit" class="simulate-btn btn-gas-leak">
+                    <span>🔥 Start Gas Leak Simulation</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="simulation-card">
+            <span class="simulation-icon">🤖</span>
+            <h3 class="simulation-title">AI Anomaly Detection</h3>
+            <p class="simulation-description">
+                Trigger an AI anomaly to test your machine learning-based threat detection systems and response protocols.
+            </p>
+            <div class="simulation-details">
+                <div class="detail-row">
+                    <span class="detail-label">Difficulty:</span>
+                    <span class="detail-value">Hard</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Duration:</span>
+                    <span class="detail-value">3-10 minutes</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Impact:</span>
+                    <span class="detail-value">Critical</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Recovery:</span>
+                    <span class="detail-value">Automatic</span>
+                </div>
+            </div>
+            <form action="/simulate_anomaly" method="POST">
+                <button type="submit" class="simulate-btn btn-anomaly">
+                    <span>🤖 Start AI Anomaly Simulation</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="info-section">
+        <div class="info-title">📋 Pre-Simulation Checklist</div>
+        <div class="info-content">
+            <div class="info-box">
+                <h4>Before Starting Tests</h4>
+                <ul>
+                    <li>Notify all team members</li>
+                    <li>Backup critical data</li>
+                    <li>Enable detailed logging</li>
+                    <li>Prepare response team</li>
+                </ul>
+            </div>
+
+            <div class="info-box">
+                <h4>During Simulation</h4>
+                <ul>
+                    <li>Monitor system performance</li>
+                    <li>Record all alerts</li>
+                    <li>Test alert notifications</li>
+                    <li>Verify incident response</li>
+                </ul>
+            </div>
+
+            <div class="info-box">
+                <h4>After Simulation</h4>
+                <ul>
+                    <li>Document findings</li>
+                    <li>Review response times</li>
+                    <li>Identify improvements</li>
+                    <li>Update security policies</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="danger-notice">
+        <strong>⚡ Important Reminder</strong>
+        These simulations may impact system performance. Only authorized personnel should initiate tests. Ensure all stakeholders are informed before proceeding.
+    </div>
+
+</body>
+</html>
+{% endblock %}

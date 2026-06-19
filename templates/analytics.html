@@ -1,0 +1,505 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-bg: #0f172a;
+            --secondary-bg: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-cyan: #06b6d4;
+            --danger-red: #ef4444;
+            --success-green: #22c55e;
+            --warning-orange: #f97316;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #475569;
+        }
+
+        .page-header {
+            margin-bottom: 35px;
+            padding-bottom: 25px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .date-range {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .date-btn {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .date-btn:hover,
+        .date-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(20, 30, 48, 0.9) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.15);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-blue);
+            box-shadow: 0 15px 40px rgba(56, 189, 248, 0.15);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+        }
+
+        .metric-trend {
+            font-size: 12px;
+            color: var(--success-green);
+        }
+
+        .metric-trend.negative {
+            color: var(--danger-red);
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 25px;
+            margin-bottom: 35px;
+        }
+
+        .chart-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(20, 30, 48, 0.9) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.15);
+            border-radius: 12px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            border-color: var(--accent-blue);
+            box-shadow: 0 25px 50px rgba(56, 189, 248, 0.15);
+        }
+
+        .chart-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 5px;
+        }
+
+        .chart-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+        }
+
+        canvas {
+            max-height: 350px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .heatmap-section {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(20, 30, 48, 0.9) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.15);
+            border-radius: 12px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .heatmap-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 25px;
+        }
+
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .heatmap-cell {
+            aspect-ratio: 1;
+            background: rgba(56, 189, 248, 0.2);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent-blue);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.1);
+            background: rgba(56, 189, 248, 0.4);
+            box-shadow: 0 5px 15px rgba(56, 189, 248, 0.2);
+        }
+
+        .heatmap-cell.high {
+            background: rgba(239, 68, 68, 0.3);
+            color: var(--danger-red);
+        }
+
+        .heatmap-cell.medium {
+            background: rgba(249, 115, 22, 0.3);
+            color: var(--warning-orange);
+        }
+
+        .heatmap-cell.low {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success-green);
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .page-header h1 {
+                font-size: 22px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+
+            .date-range {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <h1>📊 Security Analytics</h1>
+        <p class="header-subtitle">Comprehensive analysis of security metrics and threat patterns</p>
+        
+        <div class="date-range">
+            <button class="date-btn">Last 7 Days</button>
+            <button class="date-btn active">Last 30 Days</button>
+            <button class="date-btn">Last 90 Days</button>
+            <button class="date-btn">Custom Range</button>
+        </div>
+    </div>
+
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-label">Total Alerts</div>
+            <div class="metric-value">1,247</div>
+            <div class="metric-trend">↑ 12% from last month</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">Critical Events</div>
+            <div class="metric-value">42</div>
+            <div class="metric-trend negative">↑ 8% from last month</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">Blocked Threats</div>
+            <div class="metric-value">389</div>
+            <div class="metric-trend">↑ 25% from last month</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-label">System Uptime</div>
+            <div class="metric-value">99.8%</div>
+            <div class="metric-trend">↑ 0.2% from last month</div>
+        </div>
+    </div>
+
+    <div class="charts-section">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div class="chart-title">🚨 Daily Security Alerts</div>
+                <div class="chart-subtitle">Alert frequency over time</div>
+            </div>
+            <div class="chart-container">
+                <canvas id="alertChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <div class="chart-title">📈 Threat Severity Distribution</div>
+                <div class="chart-subtitle">Alert breakdown by severity</div>
+            </div>
+            <div class="chart-container">
+                <canvas id="severityChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card full-width">
+            <div class="chart-header">
+                <div class="chart-title">🌡 Gas Level Trend Analysis</div>
+                <div class="chart-subtitle">Environmental monitoring over time</div>
+            </div>
+            <div class="chart-container">
+                <canvas id="sensorChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="heatmap-section">
+        <div class="heatmap-title">🗓️ Activity Heatmap (Last 7 Days)</div>
+        <div class="heatmap-grid">
+            <div class="heatmap-cell low">Mon<br>12</div>
+            <div class="heatmap-cell medium">Tue<br>24</div>
+            <div class="heatmap-cell low">Wed<br>8</div>
+            <div class="heatmap-cell high">Thu<br>45</div>
+            <div class="heatmap-cell medium">Fri<br>31</div>
+            <div class="heatmap-cell low">Sat<br>5</div>
+            <div class="heatmap-cell low">Sun<br>2</div>
+        </div>
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(34, 197, 94, 0.3);"></div>
+                <span>Low Activity</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(249, 115, 22, 0.3);"></div>
+                <span>Medium Activity</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(239, 68, 68, 0.3);"></div>
+                <span>High Activity</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Chart.js configuration
+        Chart.defaults.color = '#cbd5e1';
+        Chart.defaults.borderColor = '#475569';
+
+        // Bar Chart - Daily Alerts
+        new Chart(
+            document.getElementById('alertChart'),
+            {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Security Alerts',
+                        data: [12, 24, 8, 45, 31, 5, 2],
+                        backgroundColor: 'rgba(56, 189, 248, 0.7)',
+                        borderColor: 'rgba(56, 189, 248, 1)',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { font: { size: 12 } }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(71, 85, 105, 0.2)' },
+                            beginAtZero: true
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            }
+        );
+
+        // Doughnut Chart - Severity Distribution
+        new Chart(
+            document.getElementById('severityChart'),
+            {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        data: [42, 128, 365, 712],
+                        backgroundColor: [
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(249, 115, 22, 0.8)',
+                            'rgba(251, 146, 60, 0.8)',
+                            'rgba(34, 197, 94, 0.8)'
+                        ],
+                        borderColor: '#1e293b',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { size: 12 }, padding: 20 }
+                        }
+                    }
+                }
+            }
+        );
+
+        // Line Chart - Sensor Data
+        new Chart(
+            document.getElementById('sensorChart'),
+            {
+                type: 'line',
+                data: {
+                    labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'],
+                    datasets: [{
+                        label: 'Gas Level (PPM)',
+                        data: [120, 180, 220, 150, 300, 280, 200],
+                        borderColor: 'rgba(56, 189, 248, 1)',
+                        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgba(56, 189, 248, 1)',
+                        pointBorderColor: '#1e293b',
+                        pointBorderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { font: { size: 12 } }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(71, 85, 105, 0.2)' },
+                            beginAtZero: true
+                        },
+                        x: {
+                            grid: { color: 'rgba(71, 85, 105, 0.2)' }
+                        }
+                    }
+                }
+            }
+        );
+    </script>
+
+</body>
+</html>
+{% endblock %}

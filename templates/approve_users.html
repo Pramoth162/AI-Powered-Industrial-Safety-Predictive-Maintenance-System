@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Pending User Approvals</h1>
+
+<table>
+
+<tr>
+<th>User</th>
+<th>Actions</th>
+</tr>
+
+{% for user in pending_users %}
+
+<tr>
+
+<td>
+{{ user[1] }}
+</td>
+
+<td>
+
+<a href="/approve/{{ user[0] }}/ANALYST">
+ANALYST
+</a>
+
+|
+
+<a href="/approve/{{ user[0] }}/OPERATOR">
+OPERATOR
+</a>
+
+|
+
+<a href="/approve/{{ user[0] }}/VIEWER">
+VIEWER
+</a>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+{% endblock %}

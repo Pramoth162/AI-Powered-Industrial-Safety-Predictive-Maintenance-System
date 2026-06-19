@@ -1,0 +1,533 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MQTT Sensor Monitoring</title>
+    <meta http-equiv="refresh" content="5">
+    <style>
+        :root {
+            --primary-bg: #0f172a;
+            --secondary-bg: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-cyan: #06b6d4;
+            --danger-red: #ef4444;
+            --success-green: #22c55e;
+            --warning-orange: #f97316;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: #475569;
+        }
+
+        .page-header {
+            margin-bottom: 35px;
+            padding-bottom: 25px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .sensor-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(20, 30, 48, 0.9) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.15);
+            border-radius: 15px;
+            padding: 30px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sensor-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sensor-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--accent-blue);
+            box-shadow: 0 25px 50px rgba(56, 189, 248, 0.2);
+        }
+
+        .sensor-card:hover::before {
+            opacity: 1;
+        }
+
+        .sensor-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .sensor-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .sensor-value {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--accent-blue);
+        }
+
+        .sensor-unit {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-left: 5px;
+        }
+
+        .sensor-status {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .status-indicator.active {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success-green);
+        }
+
+        .status-indicator.warning {
+            background: rgba(249, 115, 22, 0.2);
+            color: var(--warning-orange);
+        }
+
+        .status-indicator.danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger-red);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.active {
+            background: var(--success-green);
+        }
+
+        .status-dot.warning {
+            background: var(--warning-orange);
+        }
+
+        .status-dot.danger {
+            background: var(--danger-red);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .data-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .detail-item {
+            font-size: 12px;
+        }
+
+        .detail-label {
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            color: var(--accent-blue);
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .ai-status-card {
+            grid-column: 1 / -1;
+        }
+
+        .ai-confidence {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .confidence-bar {
+            flex: 1;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .confidence-text {
+            font-weight: 600;
+            color: var(--accent-blue);
+            white-space: nowrap;
+        }
+
+        .metrics-section {
+            margin-top: 50px;
+            padding: 30px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.05), rgba(6, 182, 212, 0.05));
+            border: 2px solid var(--border-color);
+            border-radius: 15px;
+        }
+
+        .metrics-section h2 {
+            font-size: 18px;
+            color: var(--accent-blue);
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .metric-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        @media (max-width: 768px) {
+            .sensor-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .ai-status-card {
+                grid-column: auto;
+            }
+
+            .sensor-value {
+                font-size: 32px;
+            }
+
+            .page-header h1 {
+                font-size: 22px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <h1>📡 MQTT Sensor Monitoring</h1>
+        <p class="header-subtitle">Real-time monitoring of connected IoT sensors via MQTT protocol</p>
+    </div>
+
+    <div class="sensor-grid">
+        <div class="sensor-card">
+            <span class="sensor-icon">🌡</span>
+            <div class="sensor-label">Temperature Sensor</div>
+            <div style="display: flex; align-items: baseline;">
+                <span class="sensor-value">{{ sensor[0] }}</span>
+                <span class="sensor-unit">°C</span>
+            </div>
+            <div class="sensor-status">
+                <span>DHT22 Sensor</span>
+                <span class="status-indicator active">
+                    <span class="status-dot active"></span>
+                    Active
+                </span>
+            </div>
+            <div class="data-details">
+                <div class="detail-item">
+                    <div class="detail-label">Min</div>
+                    <div class="detail-value">18°C</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Max</div>
+                    <div class="detail-value">35°C</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sensor-card">
+            <span class="sensor-icon">💧</span>
+            <div class="sensor-label">Humidity Sensor</div>
+            <div style="display: flex; align-items: baseline;">
+                <span class="sensor-value">{{ sensor[1] }}</span>
+                <span class="sensor-unit">%</span>
+            </div>
+            <div class="sensor-status">
+                <span>DHT22 Sensor</span>
+                <span class="status-indicator active">
+                    <span class="status-dot active"></span>
+                    Active
+                </span>
+            </div>
+            <div class="data-details">
+                <div class="detail-item">
+                    <div class="detail-label">Min</div>
+                    <div class="detail-value">30%</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Max</div>
+                    <div class="detail-value">90%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sensor-card">
+            <span class="sensor-icon">🧪</span>
+            <div class="sensor-label">Gas Detection</div>
+            <div style="display: flex; align-items: baseline;">
+                <span class="sensor-value" style="font-size: 32px;">{{ sensor[2] }}</span>
+            </div>
+            <div class="sensor-status">
+                <span>MQ-2 Gas Sensor</span>
+                <span class="status-indicator active">
+                    <span class="status-dot active"></span>
+                    Active
+                </span>
+            </div>
+            <div class="data-details">
+                <div class="detail-item">
+                    <div class="detail-label">Type</div>
+                    <div class="detail-value">Smoke/Gas</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">PPM</div>
+                    <div class="detail-value">Safe</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sensor-card">
+            <span class="sensor-icon">🔥</span>
+            <div class="sensor-label">Flame Detection</div>
+            <div style="display: flex; align-items: baseline;">
+                <span class="sensor-value" style="font-size: 32px;">{{ sensor[3] }}</span>
+            </div>
+            <div class="sensor-status">
+                <span>IR Flame Sensor</span>
+                <span class="status-indicator active">
+                    <span class="status-dot active"></span>
+                    Active
+                </span>
+            </div>
+            <div class="data-details">
+                <div class="detail-item">
+                    <div class="detail-label">Range</div>
+                    <div class="detail-value">0-1024</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Status</div>
+                    <div class="detail-value">Clear</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sensor-card ai-status-card">
+    <span class="sensor-icon">🤖</span>
+    <div class="sensor-label">AI Threat Analysis</div>
+
+    <div style="display: flex; align-items: baseline;">
+        {% if sensor[4] == "DANGER" %}
+            <span class="sensor-value" style="color: var(--danger-red);">
+                {{ sensor[4] }}
+            </span>
+        {% elif sensor[4] == "CAUTION" %}
+            <span class="sensor-value" style="color: var(--warning-orange);">
+                {{ sensor[4] }}
+            </span>
+        {% else %}
+            <span class="sensor-value" style="color: var(--success-green);">
+                {{ sensor[4] }}
+            </span>
+        {% endif %}
+    </div>
+
+    <div class="ai-confidence">
+        <span style="font-size: 12px; color: var(--text-secondary);">
+            Confidence
+        </span>
+
+        <div class="confidence-bar">
+            <div class="confidence-fill"
+                 style="width: {{ sensor[5] }}%;">
+            </div>
+        </div>
+
+        <span class="confidence-text">
+            {{ sensor[5] }}%
+        </span>
+    </div>
+
+    <div class="sensor-status" style="margin-top:20px;">
+        <span>Machine Learning Model</span>
+
+        <span class="status-indicator active">
+            <span class="status-dot active"></span>
+            Processing
+        </span>
+    </div>
+</div>
+        <div class="sensor-card">
+    <span class="sensor-icon">🏭</span>
+
+    <div class="sensor-label">
+        Factory Status
+    </div>
+
+    <div class="sensor-value">
+        {{ sensor[7] }}
+    </div>
+
+    <div class="sensor-status">
+        <span>AI Assessment</span>
+    </div>
+</div>
+
+<div class="sensor-card">
+    <span class="sensor-icon">🌫</span>
+
+    <div class="sensor-label">
+        Dust Level
+    </div>
+
+    <div class="sensor-value">
+        {{ sensor[6] }}
+    </div>
+
+    <div class="sensor-status">
+        <span>Dust Sensor</span>
+    </div>
+</div>
+
+<div class="sensor-card">
+    <span class="sensor-icon">📋</span>
+
+    <div class="sensor-label">
+        AI Reason
+    </div>
+
+    <div
+      class="sensor-value"
+      style="font-size:24px;"
+    >
+        {{ sensor[8] }}
+    </div>
+
+    <div class="sensor-status">
+        <span>Threat Explanation</span>
+    </div>
+</div>
+    </div>
+
+    <div class="metrics-section">
+        <h2>📊 System Metrics</h2>
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <div class="metric-label">Uptime</div>
+                <div class="metric-value">99.8%</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Avg Response</div>
+                <div class="metric-value">245ms</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Packets/sec</div>
+                <div class="metric-value">1.2K</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Last Updated</div>
+                <div class="metric-value">2s ago</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
+{% endblock %}
